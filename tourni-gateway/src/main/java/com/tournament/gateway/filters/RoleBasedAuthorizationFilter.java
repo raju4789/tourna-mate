@@ -4,7 +4,6 @@ import com.tournament.gateway.dto.security.UserContext;
 import com.tournament.gateway.exceptions.TokenValidationFailedException;
 import com.tournament.gateway.security.JwtUtil;
 import com.tournament.gateway.security.SecurityConstants;
-import org.apache.commons.lang.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -124,7 +123,8 @@ public class RoleBasedAuthorizationFilter extends AbstractGatewayFilterFactory<R
         }
 
         String authHeader = authHeaders.get(0);
-        if (authHeader == null || !StringUtils.startsWithIgnoreCase(authHeader, tokenPrefix)) {
+        // Case-insensitive prefix check (no commons-lang dependency needed)
+        if (authHeader == null || !authHeader.regionMatches(true, 0, tokenPrefix, 0, tokenPrefix.length())) {
             return null;
         }
 
