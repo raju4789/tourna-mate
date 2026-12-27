@@ -42,7 +42,7 @@ management:
   
   endpoint:
     shutdown:
-      enabled: true  # Allow graceful shutdown via actuator
+      enabled: false  # Never allow remote shutdown via actuator
     health:
       probes:
         enabled: true  # Enable /actuator/health/liveness and /readiness

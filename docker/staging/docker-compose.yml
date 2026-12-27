@@ -72,6 +72,7 @@ services:
       - vault-secrets-staging:/vault/secrets
       - ../scripts:/scripts:ro
     command: ["sh", "/scripts/init-vault.sh"]
+    user: "0:0"  # root: seeds the shared secrets volume
     depends_on:
       vault-staging:
         condition: service_healthy
@@ -377,11 +378,6 @@ services:
     ports:
       - "9084:8084"
     environment:
-      - MYSQL_HOST=tourni-mysql-staging
-      - MYSQL_DATABASE=tournament_db_staging
-      - MYSQL_USER=tournament_admin
-      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
-      - MYSQL_PORT=3306
       - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://tourni-discovery-staging:8761/eureka/
       - CONFIG_SERVICE_HOST=tourni-config-staging
       - SPRING_PROFILES_ACTIVE=staging
@@ -394,8 +390,6 @@ services:
     security_opt:
       - no-new-privileges:true
     depends_on:
-      tourni-mysql-staging:
-        condition: service_healthy
       tourni-discovery-staging:
         condition: service_healthy
       tourni-config-staging:
@@ -430,7 +424,7 @@ services:
     container_name: tourni-gateway-staging
     ports:
       - "9080:8080"
-      - "9091:8091"
+      - "9081:8091"
     environment:
       - JWT_SECRET=${JWT_SECRET}
       - MANAGEMENT_SERVER_PORT=8091

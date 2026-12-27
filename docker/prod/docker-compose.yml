@@ -78,6 +78,7 @@ services:
       - vault-secrets-prod:/vault/secrets
       - ../scripts:/scripts:ro
     command: ["sh", "/scripts/init-vault.sh"]
+    user: "0:0"  # root: seeds the shared secrets volume
     depends_on:
       vault-prod:
         condition: service_healthy
@@ -449,6 +450,7 @@ services:
       - CONFIG_SERVICE_HOST=tourni-config-prod
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_LEVEL_ROOT=WARN
+      - LOGGING_LEVEL_COM_TOURNAMENT=INFO
       - TEMPO_HOST=tempo
       - LOKI_HOST=loki
       - PROMETHEUS_HOST=prometheus

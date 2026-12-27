@@ -69,6 +69,7 @@ services:
       - vault-secrets-dev:/vault/secrets
       - ../scripts:/scripts:ro
     command: ["sh", "/scripts/init-vault.sh"]
+    user: "0:0"  # root: seeds the shared secrets volume
     depends_on:
       vault-dev:
         condition: service_healthy

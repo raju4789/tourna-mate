@@ -40,7 +40,7 @@ services:
           # Spring Boot Configuration
           # SPRING_PROFILES_ACTIVE is set per environment in docker-compose.{env}.yml
       MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,metrics,prometheus
-      MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: always
+      MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: when-authorized
       
       # Observability Configuration (override per environment)
       TEMPO_HOST: ${TEMPO_HOST:-tempo}

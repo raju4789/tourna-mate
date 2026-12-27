@@ -78,7 +78,7 @@ public class RoleBasedAuthorizationFilter extends AbstractGatewayFilterFactory<R
                             .email(email)
                             .build();
 
-                    log.debug("User {} with roles {} accessing {}", username, roles, request.getPath());
+                    log.info("User {} with roles {} accessing {}", username, roles, request.getPath());
 
                     // Validate required roles if configured
                     if (config.getRequiredRoles() != null && !config.getRequiredRoles().isEmpty()) {

@@ -143,9 +143,10 @@ mvn clean package -DskipTests
 
 **Environments differ in**:
 - Logging levels (DEBUG → INFO → WARN)
-- Schema management (auto-update → validate → validate-only)
 - Security headers (relaxed → strict)
 - Error detail exposure (full → minimal)
+
+> Schema management is currently `ddl-auto: update` across all environments (see [Schema Management](#schema-management)).
 
 ### First Use
 
@@ -178,11 +179,13 @@ cd docker/dev && docker compose down -v
 - User context propagation via headers
 
 **Service Layer (Fine-Grained)**:
+- JWT is re-validated locally (signature + expiry) via `JwtTokenValidator`
+- Caller identity is derived from the JWT claims — the forwarded `X-User-*` headers are **not** trusted
 - Method-level authorization with `@RequiresAdmin`, `@RequiresUser`
 - Business logic validation
 - Resource-level access control
 
-**Implementation**: `RoleBasedAuthorizationFilter` at gateway + `@PreAuthorize` at services
+**Implementation**: `RoleBasedAuthorizationFilter` at gateway + JWT re-validation and `@PreAuthorize` at services
 
 **Performance Impact**: 98% faster authorization (local validation vs remote call)
 
@@ -202,6 +205,11 @@ All within single database transaction → Rollback on any failure
 - `PointsTableObserver` recalculates points
 - `TeamStatsObserver` updates statistics
 
+**Scoring rules**:
+- Win → winner gets 2 points, loser gets 0 points
+- Tie → each team gets 1 point
+- No result → each team gets 0 points
+
 **Benefits**: Loose coupling, extensibility, transactional consistency
 
 ### 3. Optimistic Locking for Concurrency
@@ -219,10 +227,12 @@ All within single database transaction → Rollback on any failure
 **Implementation**: JPA Auditing with `@CreatedBy`, `@LastModifiedBy`, `@CreatedDate`, `@LastModifiedDate`
 
 **How it works**:
-1. Gateway extracts username from JWT
-2. Gateway adds `X-User-Username` header to request
-3. Service extracts username via interceptor
-4. JPA auditing automatically populates audit fields
+1. Gateway validates the JWT and forwards an `Authorization` header downstream
+2. The management service re-validates the JWT locally (`JwtTokenValidator`)
+3. `UserContextInterceptor` derives the caller identity from the JWT claims and stores it in a `ThreadLocal` (`UserContextHolder`)
+4. `AuditorAware` reads that context, so JPA auditing automatically populates audit fields
+
+> The `X-User-*` headers are still propagated by the gateway, but the service **ignores them** and trusts only the validated JWT. This prevents an authentication bypass when the service is reachable directly.
 
 **Compliance**: Meets SOC2, HIPAA, GDPR audit trail requirements
 
@@ -272,6 +282,10 @@ All within single database transaction → Rollback on any failure
 - Real-time metrics visualization
 - Correlation between metrics, logs, and traces
 
+> **Known implementation notes**:
+> - The `micrometer-registry-prometheus` dependency is duplicated in the gateway, management, and identity `pom.xml` files. This is harmless (Maven de-duplicates the artifact) and is left as-is rather than churned; it is a teaching example of a common "inherited + redeclared dependency" anti-pattern.
+> - After a service restarts and re-registers with Eureka, the gateway may return transient 5xx errors for up to ~30s while Eureka's client-side cache converges. This is expected Spring Cloud behavior, not a defect.
+
 ---
 
 ## Technology Stack
@@ -285,7 +299,6 @@ All within single database transaction → Rollback on any failure
 | Spring Data JPA | 3.2.1 | Repository pattern, query derivation, transaction management |
 | Java | 17 (LTS) | Records, sealed classes, text blocks, pattern matching |
 | MySQL | 8.0 | Relational database with JSON support, window functions |
-| Flyway | 9.22 | Database migration versioning |
 | Lombok | 1.18.30 | Boilerplate reduction |
 | HikariCP | 5.1.0 | Connection pooling (default in Spring Boot) |
 
@@ -362,9 +375,9 @@ Comprehensive documentation for each microservice:
 3. JWT generated (24h expiry, embedded roles)
 4. Client stores token
 5. Subsequent requests:
-   Gateway validates JWT locally (1-2ms) → Extracts user context →
-   Forwards to service with headers (X-User-Username, X-User-Roles)
-6. Service validates authorization at method level
+   Gateway validates JWT locally (1-2ms) → forwards `Authorization` header downstream
+6. Service re-validates the JWT locally, derives the caller identity from its claims,
+   and enforces authorization at the method level (`@RequiresAdmin` / `@RequiresUser`)
 ```
 
 ### Token Versioning
@@ -430,9 +443,12 @@ Every request has:
 |--------|-------------|---------|------------|
 | Logging | DEBUG | INFO | WARN |
 | SQL Logging | Enabled | Disabled | Disabled |
-| Schema Management | Auto-update | Validate | Validate-only |
 | Error Details | Full stack trace | Limited | Minimal |
 | Security Headers | Relaxed | Strict | Strict |
+
+> **Note on schema management**: all three environments currently use `ddl-auto: update`. The
+> "validate-only in prod" posture described in earlier versions of this document is aspirational and
+> not yet implemented — see [Schema Management](#schema-management).
 
 ### Why Multiple Environments?
 
@@ -467,15 +483,13 @@ Each service has its own dedicated MySQL instance:
 
 ### Schema Management
 
-**Flyway Migrations**:
-- Version-controlled SQL scripts
-- Repeatable migrations for data seeding
-- Migration history tracked in database
+**Schema Management (current state)**:
+- `spring.jpa.hibernate.ddl-auto: update` — Hibernate auto-generates/alters the schema on startup (set in `docker/common-config.yml`)
+- `data.sql` seeds development data on startup (`INSERT IGNORE`)
 
-**Benefits**:
-- Schema changes reviewed in pull requests
-- Rollback capability
-- Environment parity
+**⚠️ Known limitation**: There is **no Flyway migration tooling** in this repository. Schema changes are driven by Hibernate's `ddl-auto: update`, which is convenient for local development but is **not recommended for production** — it does not version schema, does not support rollback, and can drift between environments.
+
+The production-correct pattern is to adopt versioned migrations (e.g. Flyway) or set `ddl-auto: validate` once the schema is managed out-of-band. This is tracked as an open production-hardening item.
 
 ---
 
