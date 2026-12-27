@@ -320,6 +320,7 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=staging
       - SPRING_CONFIG_IMPORT=optional:configserver:http://tourni-config-staging:8888
+      - JWT_SECRET=${JWT_SECRET}
       # Dedicated MySQL instance for management service
       - MYSQL_HOST=tourni-management-mysql-staging
       - MYSQL_DATABASE=management_db_staging

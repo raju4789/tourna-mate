@@ -158,27 +158,4 @@ public class AppAuthenticationServiceImpl implements AppAuthenticationService {
         }
     }
 
-    @Override
-    public AppAuthenticationResponse generateToken(String username) {
-
-        try {
-            AppUser user = appUserRepository.findById(username)
-                    .orElseThrow(() -> new RecordNotFoundException("User not found with username: " + username));
-            
-            // Generate token with current version
-            String token = jwtService.generateToken(user, user.getTokenVersion());
-
-            return AppAuthenticationResponse.builder()
-                    .token(token)
-                    .build();
-        } catch (RecordNotFoundException e) {
-            log.error(e.getMessage());
-            throw new RecordNotFoundException(e.getMessage());
-        } catch (Exception e) {
-            log.error("unknown exception occurred generating token", e);
-            throw new RuntimeException(e.getMessage());
-        }
-
-    }
-
 }

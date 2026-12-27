@@ -29,6 +29,7 @@ public class SecurityFilterConfig {
                                 .requestMatchers(new AntPathRequestMatcher("/actuator/prometheus")).permitAll()
                                 .requestMatchers(new AntPathRequestMatcher("/actuator/metrics")).permitAll()
                                 .requestMatchers(new AntPathRequestMatcher("/actuator/metrics/**")).permitAll()
+                                .anyRequest().denyAll()
 
                 );
 
