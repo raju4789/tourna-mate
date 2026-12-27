@@ -55,14 +55,14 @@ public class PointsTableObserver implements MatchResultObserver {
             if (winnerTeamId == teamOneId) {
 
                 teamOneMatchStats.setWon(teamOneMatchStats.getWon() + 1);
-                teamOneMatchStats.setPoints(teamOneMatchStats.getPoints() + ApplicationConstants.NO_POINTS_FOR_WIN);
+                teamOneMatchStats.setPoints(teamOneMatchStats.getPoints() + ApplicationConstants.POINTS_FOR_WIN);
 
                 teamTwoMatchStats.setLost(teamTwoMatchStats.getLost() + 1);
 
             } else if (winnerTeamId == teamTwoId) {
 
                 teamTwoMatchStats.setWon(teamTwoMatchStats.getWon() + 1);
-                teamTwoMatchStats.setPoints(teamTwoMatchStats.getPoints() + ApplicationConstants.NO_POINTS_FOR_WIN);
+                teamTwoMatchStats.setPoints(teamTwoMatchStats.getPoints() + ApplicationConstants.POINTS_FOR_WIN);
 
                 teamOneMatchStats.setLost(teamOneMatchStats.getLost() + 1);
 
@@ -74,6 +74,9 @@ public class PointsTableObserver implements MatchResultObserver {
         } else if (matchResultRequest.getMatchResultStatus() == ApplicationConstants.MatchResultStatus.TIED) {
             teamOneMatchStats.setTied(teamOneMatchStats.getTied() + 1);
             teamTwoMatchStats.setTied(teamTwoMatchStats.getTied() + 1);
+
+            teamOneMatchStats.setPoints(teamOneMatchStats.getPoints() + ApplicationConstants.POINTS_FOR_TIE);
+            teamTwoMatchStats.setPoints(teamTwoMatchStats.getPoints() + ApplicationConstants.POINTS_FOR_TIE);
 
             teamOneMatchStats.setNetMatchRate(netRunRateTeamOne);
             teamTwoMatchStats.setNetMatchRate(netRunRateTeamTwo);

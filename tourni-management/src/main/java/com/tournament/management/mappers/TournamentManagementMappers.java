@@ -26,6 +26,9 @@ public class TournamentManagementMappers {
 
     public MatchResult mapMatchResultRequestDTOToMatchResult(AddMatchResultRequest addMatchResultRequest) {
         MatchResult matchResult = modelMapper.map(addMatchResultRequest, MatchResult.class);
+        // ModelMapper's loose matching can wrongly map fields by type (e.g. tournamentId -> matchId).
+        // The match id is DB-generated (IDENTITY); force it null so Hibernate treats this as a new entity.
+        matchResult.setMatchId(null);
         // JPA Auditing will automatically set recordCreatedBy, recordCreatedDate
         // from @CreatedBy and @CreatedDate annotations in BaseEntity
         matchResult.setActive(true);

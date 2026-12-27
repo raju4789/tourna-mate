@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -69,6 +70,9 @@ public class TourniManagementServiceImpl implements TourniManagementService {
                 });
 
         List<PointsTableDTO> pointsTableDTO = pointsTableList.stream()
+                .sorted(java.util.Comparator
+                        .comparingInt(PointsTable::getPoints).reversed()
+                        .thenComparing(java.util.Comparator.comparingDouble(PointsTable::getNetMatchRate).reversed()))
                 .map(pointsTable -> {
                     String teamName = teamRepository.findTeamNameByTeamId(pointsTable.getTeamId())
                             .orElseThrow(() -> {
@@ -86,16 +90,16 @@ public class TourniManagementServiceImpl implements TourniManagementService {
     }
 
     @Override
+    @Transactional
     @CacheEvict(value="pointsTableByTournamentId", key = "#addMatchResultRequest.tournamentId")
     public void addMatchResult(AddMatchResultRequest addMatchResultRequest) {
 
+        // Save the match result first so observers can depend on it being persisted.
         MatchResult matchResult = tournamentManagementMappers.mapMatchResultRequestDTOToMatchResult(addMatchResultRequest);
-
-        // update team stats and points table
-        matchResultSubject.notifyObserversSequentially(addMatchResultRequest);
-
-        // save match result to DB
         matchResultRepository.save(matchResult);
+
+        // Then update team stats and points table (same transaction; rollback on failure).
+        matchResultSubject.notifyObserversSequentially(addMatchResultRequest);
 
     }
 
