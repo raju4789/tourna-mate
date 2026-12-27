@@ -21,7 +21,7 @@ public class TeamStatsObserver implements MatchResultObserver {
     private final TeamStatsRepository teamStatsRepository;
     private final TournamentRepository tournamentRepository;
 
-    private static final Logger logger = (Logger) LoggerFactory.getLogger(TeamStatsObserver.class);
+    private static final Logger logger = LoggerFactory.getLogger(TeamStatsObserver.class);
 
     @Override
     public void update(AddMatchResultRequest matchResult) throws RecordNotFoundException {
