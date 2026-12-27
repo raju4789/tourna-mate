@@ -2,8 +2,8 @@
 
 <div align="center">
 
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.1-brightgreen.svg)](https://spring.io/projects/spring-boot)
-[![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2023.0.0-blue.svg)](https://spring.io/projects/spring-cloud)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.16-brightgreen.svg)](https://spring.io/projects/spring-boot)
+[![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025.0.3-blue.svg)](https://spring.io/projects/spring-cloud)
 [![Java 17](https://img.shields.io/badge/Java-17%20LTS-orange.svg)](https://openjdk.java.net/)
 [![React](https://img.shields.io/badge/React-18.2-blue.svg)](https://reactjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue.svg)](https://www.typescriptlang.org/)
@@ -146,7 +146,7 @@ mvn clean package -DskipTests
 - Security headers (relaxed → strict)
 - Error detail exposure (full → minimal)
 
-> Schema management is currently `ddl-auto: update` across all environments (see [Schema Management](#schema-management)).
+> Schema management uses Flyway migrations with `ddl-auto: validate` across all environments (see [Schema Management](#schema-management)).
 
 ### First Use
 
@@ -272,10 +272,10 @@ All within single database transaction → Rollback on any failure
 - Structured logging with correlation IDs
 - Log levels per environment
 
-**Traces (Tempo + OpenTelemetry)**:
-- Distributed tracing across services
-- Request flow visualization
-- Latency breakdown per service
+**Traces (Tempo + Micrometer Tracing/Brave)**:
+- Distributed tracing across services, down to the database
+- SQL query spans (`connection`, `query`, `result-set`, `generated-keys`) via `datasource-micrometer`
+- Request flow visualization and latency breakdown per service
 
 **Dashboards (Grafana)**:
 - Pre-configured dashboards for all services
@@ -294,13 +294,13 @@ All within single database transaction → Rollback on any failure
 
 | Technology | Version | Purpose |
 |------------|---------|---------|
-| Spring Boot | 3.2.1 | Application framework, embedded server, auto-configuration |
-| Spring Cloud | 2023.0.0 | Microservices patterns (Gateway, Config, Discovery) |
-| Spring Data JPA | 3.2.1 | Repository pattern, query derivation, transaction management |
+| Spring Boot | 3.5.16 | Application framework, embedded server, auto-configuration |
+| Spring Cloud | 2025.0.3 | Microservices patterns (Gateway, Config, Discovery) |
+| Spring Data JPA | 3.5.16 | Repository pattern, query derivation, transaction management |
 | Java | 17 (LTS) | Records, sealed classes, text blocks, pattern matching |
 | MySQL | 8.0 | Relational database with JSON support, window functions |
 | Lombok | 1.18.30 | Boilerplate reduction |
-| HikariCP | 5.1.0 | Connection pooling (default in Spring Boot) |
+| HikariCP | 6.3.3 | Connection pooling (default in Spring Boot) |
 
 ### Frontend
 
@@ -325,7 +325,7 @@ All within single database transaction → Rollback on any failure
 | Monitoring | Grafana | Unified dashboard for metrics/logs/traces |
 | Metrics | Prometheus | Time-series database, PromQL, alerting |
 | Logging | Loki | Log aggregation, LogQL, label-based indexing |
-| Tracing | Tempo | Distributed tracing, OpenTelemetry compatible |
+| Tracing | Tempo | Distributed tracing via Zipkin/Brave receiver, with SQL spans |
 
 ---
 
@@ -446,9 +446,8 @@ Every request has:
 | Error Details | Full stack trace | Limited | Minimal |
 | Security Headers | Relaxed | Strict | Strict |
 
-> **Note on schema management**: all three environments currently use `ddl-auto: update`. The
-> "validate-only in prod" posture described in earlier versions of this document is aspirational and
-> not yet implemented — see [Schema Management](#schema-management).
+> **Schema management**: all three environments use Flyway migrations with `ddl-auto: validate`
+> (see [Schema Management](#schema-management)).
 
 ### Why Multiple Environments?
 
@@ -483,13 +482,14 @@ Each service has its own dedicated MySQL instance:
 
 ### Schema Management
 
-**Schema Management (current state)**:
-- `spring.jpa.hibernate.ddl-auto: update` — Hibernate auto-generates/alters the schema on startup (set in `docker/common-config.yml`)
-- `data.sql` seeds development data on startup (`INSERT IGNORE`)
+Schema is managed with **Flyway versioned migrations**:
 
-**⚠️ Known limitation**: There is **no Flyway migration tooling** in this repository. Schema changes are driven by Hibernate's `ddl-auto: update`, which is convenient for local development but is **not recommended for production** — it does not version schema, does not support rollback, and can drift between environments.
+- `V1__baseline.sql` in the identity and management services defines the baseline schema.
+- `spring.jpa.hibernate.ddl-auto: validate` — Hibernate validates the schema against the entities (no auto-create/alter).
+- `spring.jpa.defer-datasource-initialization: false` — Flyway runs before JPA and `data.sql`.
+- `spring.sql.init.mode: always` — `data.sql` seeds development data (`INSERT IGNORE`).
 
-The production-correct pattern is to adopt versioned migrations (e.g. Flyway) or set `ddl-auto: validate` once the schema is managed out-of-band. This is tracked as an open production-hardening item.
+This provides deterministic, versioned, and reviewable schema changes with a rollback path — no more implicit `ddl-auto: update` drift.
 
 ---
 
