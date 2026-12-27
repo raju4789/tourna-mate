@@ -18,7 +18,7 @@ Handles complete tournament lifecycle including team management, match result re
 - **Team Management**: Team registration and tournament assignments
 - **Match Results**: Recording scores and outcomes
 - **Automated Calculations**: Observer pattern triggers real-time updates
-  - Points table recalculation (winner gets 2 points)
+  - Points table recalculation (winner gets 2 points, tie gives 1 point each)
   - Net Run Rate (NRR) calculation
   - Team statistics aggregation
 - **Leaderboard Generation**: Real-time points table sorted by points and NRR
@@ -66,6 +66,7 @@ Handles complete tournament lifecycle including team management, match result re
 │   │  PointsTableObserver:      │                 │
 │   │  • Winner gets 2 points    │                 │
 │   │  • Loser gets 0 points     │                 │
+│   │  • Tie: each gets 1 point  │                 │
 │   │                            │                 │
 │   │  TeamStatsObserver:        │                 │
 │   │  • Update runs scored      │                 │

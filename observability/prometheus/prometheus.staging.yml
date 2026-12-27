@@ -37,9 +37,3 @@ scrape_configs:
       - targets: ['tourni-gateway-staging:8080']
         labels:
           application: 'Tourni Gateway'
-
-  - job_name: 'tourni-mysql'
-    static_configs:
-      - targets: ['tourni-mysql-staging:9104']
-        labels:
-          application: 'Tourni MySQL Exporter'
