@@ -264,6 +264,9 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=staging
       - SPRING_CONFIG_IMPORT=optional:configserver:http://tourni-config-staging:8888
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=validate
+      - SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION=false
+      - SPRING_SQL_INIT_MODE=always
       - JWT_SECRET=${JWT_SECRET}
       - JWT_SECRET_FILE=/vault/secrets/jwt_secret
       # Dedicated MySQL instance for identity service
@@ -320,6 +323,9 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=staging
       - SPRING_CONFIG_IMPORT=optional:configserver:http://tourni-config-staging:8888
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=validate
+      - SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION=false
+      - SPRING_SQL_INIT_MODE=always
       - JWT_SECRET=${JWT_SECRET}
       # Dedicated MySQL instance for management service
       - MYSQL_HOST=tourni-management-mysql-staging

@@ -26,7 +26,9 @@ services:
       SPRING_DATASOURCE_USERNAME: tournament_admin
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
       SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.MySQL8Dialect
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION: false
+      SPRING_SQL_INIT_MODE: always
       
       # Service Discovery Configuration
       EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://tourni-discovery-service:8761/eureka/
