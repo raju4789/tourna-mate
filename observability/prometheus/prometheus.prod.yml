@@ -34,6 +34,6 @@ scrape_configs:
   - job_name: 'tourni-gateway'
     metrics_path: '/actuator/prometheus'
     static_configs:
-      - targets: ['tourni-gateway-prod:8080']
+      - targets: ['tourni-gateway-prod:8091']
         labels:
           application: 'Tourni Gateway'

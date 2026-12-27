@@ -450,6 +450,7 @@ services:
       - CONFIG_SERVICE_HOST=tourni-config-prod
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_LEVEL_ROOT=WARN
+      - LOGGING_LEVEL_COM_TOURNAMENT=INFO
       - TEMPO_HOST=tempo
       - LOKI_HOST=loki
       - PROMETHEUS_HOST=prometheus
