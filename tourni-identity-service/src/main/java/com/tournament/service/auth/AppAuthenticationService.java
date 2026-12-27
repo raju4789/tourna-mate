@@ -8,7 +8,6 @@ import com.tournament.dto.security.AppTokenValidationResponse;
 public interface AppAuthenticationService {
 
     AppAuthenticationResponse register(AppRegistrationRequest appRegistrationRequest);
-    AppAuthenticationResponse generateToken(String username);
     AppTokenValidationResponse validateToken(String token);
     AppAuthenticationResponse authenticate(AppAuthenticationRequest appAuthenticationRequest);
 }

@@ -293,6 +293,7 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=dev
       - SPRING_CONFIG_IMPORT=optional:configserver:http://tourni-config-dev:8888
+      - JWT_SECRET=${JWT_SECRET}
       # Dedicated MySQL instance for management service
       - MYSQL_HOST=tourni-management-mysql-dev
       - MYSQL_DATABASE=management_db_dev

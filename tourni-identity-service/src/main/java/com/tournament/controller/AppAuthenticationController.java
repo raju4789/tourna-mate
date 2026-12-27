@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/v1/auth")
-@CrossOrigin(origins = "*", allowedHeaders = "*")
 @Tag(name = "Authentication controller")
 public class AppAuthenticationController {
 
@@ -32,16 +31,6 @@ public class AppAuthenticationController {
     public ResponseEntity<CommonApiResponse<AppAuthenticationResponse>> authenticate(@Valid @RequestBody AppAuthenticationRequest appAuthenticationRequest) {
 
         AppAuthenticationResponse appAuthenticationResponse = appAuthenticationService.authenticate(appAuthenticationRequest);
-        return ResponseEntity
-                .status(HttpStatus.OK)
-                .body(new CommonApiResponse<>(appAuthenticationResponse));
-    }
-
-    @GetMapping("/generateToken?username={username}")
-    public ResponseEntity<CommonApiResponse<AppAuthenticationResponse>> generateToken(@RequestParam String username) {
-
-        AppAuthenticationResponse appAuthenticationResponse = appAuthenticationService.generateToken(username);
-
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(new CommonApiResponse<>(appAuthenticationResponse));
