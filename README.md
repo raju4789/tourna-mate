@@ -110,13 +110,43 @@ cd tourna-mate
 # 2. Create the secrets file (required — it is gitignored)
 cp docker/secrets/.env.example docker/secrets/.env.dev
 
-# 3. Start services (Docker builds everything; takes 2-3 minutes)
-./start-dev.sh
+# 3. Edit .env.dev and set your OWN secrets (see "Generate your own secrets" below)
 
-# 4. Access the application
-# UI: http://localhost:8002
-# Credentials: admin / admin@4789 (ADMIN) or user / admin@4789 (USER)
+# 4. Start services (Docker builds everything; takes 2-3 minutes)
+./start-dev.sh
 ```
+
+### Generate your own secrets
+
+The template ships with placeholder values — **do not run with them**. Generate your own and replace each value in `.env.dev`:
+
+| Variable | Purpose | Generate with |
+|----------|---------|---------------|
+| `MYSQL_ROOT_PASSWORD` | MySQL root password | `openssl rand -base64 32` |
+| `MYSQL_PASSWORD` | MySQL app password | `openssl rand -base64 32` |
+| `JWT_SECRET` | JWT signing key (≥ 64 chars) | `openssl rand -base64 64` |
+| `GRAFANA_PASSWORD` | Grafana admin password | `openssl rand -base64 32` |
+| `ADMIN_PASSWORD` | App admin login (admin / this value) | any strong password |
+
+```bash
+# generate a value on macOS / Linux:
+openssl rand -base64 32
+```
+
+> Never commit `.env.*` files or share real secrets — `.env.example` is a template only.
+
+### Service URLs (development)
+
+| Service | URL |
+|---------|-----|
+| UI | http://localhost:8002 |
+| API Gateway | http://localhost:8080 |
+| Eureka (service discovery) | http://localhost:8761 |
+| Config Server | http://localhost:8888 |
+| Vault | http://localhost:8200 |
+| Grafana | http://localhost:3000 |
+| Prometheus | http://localhost:9090 |
+| phpMyAdmin | http://localhost:8090 |
 
 > **First-time setup notes**:
 > - The services are built from source inside Docker (multi-stage Maven build), so you do not need to run `mvn` yourself — only Docker and the secrets file are required.
@@ -157,7 +187,7 @@ cp docker/secrets/.env.example docker/secrets/.env.dev
 
 ### First Use
 
-1. Login with `admin / admin@4789`
+1. Login with `admin / <your ADMIN_PASSWORD>` (default is `admin@4789`)
 2. Create tournament: Tournaments → Add Tournament
 3. Add teams: Teams → Add Team (create 2+)
 4. Map teams to tournament: Add Team to Tournament
