@@ -103,18 +103,25 @@ TOURNA-MATE is a Spring Cloud microservices platform demonstrating enterprise pa
 ### Start Development Environment
 
 ```bash
-# 1. Clone and build
+# 1. Clone
 git clone https://github.com/raju4789/tourna-mate.git
 cd tourna-mate
-mvn clean package -DskipTests
 
-# 2. Start services (takes 2-3 minutes)
+# 2. Create the secrets file (required — it is gitignored)
+cp docker/secrets/.env.example docker/secrets/.env.dev
+
+# 3. Start services (Docker builds everything; takes 2-3 minutes)
 ./start-dev.sh
 
-# 3. Access application
+# 4. Access the application
 # UI: http://localhost:8002
 # Credentials: admin / admin@4789 (ADMIN) or user / admin@4789 (USER)
 ```
+
+> **First-time setup notes**:
+> - The services are built from source inside Docker (multi-stage Maven build), so you do not need to run `mvn` yourself — only Docker and the secrets file are required.
+> - Central configuration is served from a companion repo (`github.com/raju4789/tourni-config`); the Config Server fetches it at runtime, so the first boot needs network access.
+> - For staging/production, create `.env.staging` / `.env.prod` the same way and run `./start-staging.sh` / `./start-prod.sh`.
 
 **What starts**:
 - MySQL (Identity DB on 3306, Management DB on 3307)
