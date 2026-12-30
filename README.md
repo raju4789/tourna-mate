@@ -2,8 +2,8 @@
 
 <div align="center">
 
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.1-brightgreen.svg)](https://spring.io/projects/spring-boot)
-[![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2023.0.0-blue.svg)](https://spring.io/projects/spring-cloud)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.16-brightgreen.svg)](https://spring.io/projects/spring-boot)
+[![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025.0.3-blue.svg)](https://spring.io/projects/spring-cloud)
 [![Java 17](https://img.shields.io/badge/Java-17%20LTS-orange.svg)](https://openjdk.java.net/)
 [![React](https://img.shields.io/badge/React-18.2-blue.svg)](https://reactjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue.svg)](https://www.typescriptlang.org/)
@@ -103,18 +103,55 @@ TOURNA-MATE is a Spring Cloud microservices platform demonstrating enterprise pa
 ### Start Development Environment
 
 ```bash
-# 1. Clone and build
+# 1. Clone
 git clone https://github.com/raju4789/tourna-mate.git
 cd tourna-mate
-mvn clean package -DskipTests
 
-# 2. Start services (takes 2-3 minutes)
+# 2. Create the secrets file (required — it is gitignored)
+cp docker/secrets/.env.example docker/secrets/.env.dev
+
+# 3. Edit .env.dev and set your OWN secrets (see "Generate your own secrets" below)
+
+# 4. Start services (Docker builds everything; takes 2-3 minutes)
 ./start-dev.sh
-
-# 3. Access application
-# UI: http://localhost:8002
-# Credentials: admin / admin@4789 (ADMIN) or user / admin@4789 (USER)
 ```
+
+### Generate your own secrets
+
+The template ships with placeholder values — **do not run with them**. Generate your own and replace each value in `.env.dev`:
+
+| Variable | Purpose | Generate with |
+|----------|---------|---------------|
+| `MYSQL_ROOT_PASSWORD` | MySQL root password | `openssl rand -base64 32` |
+| `MYSQL_PASSWORD` | MySQL app password | `openssl rand -base64 32` |
+| `JWT_SECRET` | JWT signing key (≥ 64 chars) | `openssl rand -base64 64` |
+| `GRAFANA_PASSWORD` | Grafana admin password | `openssl rand -base64 32` |
+| `ADMIN_PASSWORD` | App admin login (admin / this value) | any strong password |
+
+```bash
+# generate a value on macOS / Linux:
+openssl rand -base64 32
+```
+
+> Never commit `.env.*` files or share real secrets — `.env.example` is a template only.
+
+### Service URLs (development)
+
+| Service | URL |
+|---------|-----|
+| UI | http://localhost:8002 |
+| API Gateway | http://localhost:8080 |
+| Eureka (service discovery) | http://localhost:8761 |
+| Config Server | http://localhost:8888 |
+| Vault | http://localhost:8200 |
+| Grafana | http://localhost:3000 |
+| Prometheus | http://localhost:9090 |
+| phpMyAdmin | http://localhost:8090 |
+
+> **First-time setup notes**:
+> - The services are built from source inside Docker (multi-stage Maven build), so you do not need to run `mvn` yourself — only Docker and the secrets file are required.
+> - Central configuration is served from a companion repo (`github.com/raju4789/tourni-config`); the Config Server fetches it at runtime, so the first boot needs network access.
+> - For staging/production, create `.env.staging` / `.env.prod` the same way and run `./start-staging.sh` / `./start-prod.sh`.
 
 **What starts**:
 - MySQL (Identity DB on 3306, Management DB on 3307)
@@ -146,11 +183,11 @@ mvn clean package -DskipTests
 - Security headers (relaxed → strict)
 - Error detail exposure (full → minimal)
 
-> Schema management is currently `ddl-auto: update` across all environments (see [Schema Management](#schema-management)).
+> Schema management uses Flyway migrations with `ddl-auto: validate` across all environments (see [Schema Management](#schema-management)).
 
 ### First Use
 
-1. Login with `admin / admin@4789`
+1. Login with `admin / <your ADMIN_PASSWORD>` (default is `admin@4789`)
 2. Create tournament: Tournaments → Add Tournament
 3. Add teams: Teams → Add Team (create 2+)
 4. Map teams to tournament: Add Team to Tournament
@@ -272,10 +309,10 @@ All within single database transaction → Rollback on any failure
 - Structured logging with correlation IDs
 - Log levels per environment
 
-**Traces (Tempo + OpenTelemetry)**:
-- Distributed tracing across services
-- Request flow visualization
-- Latency breakdown per service
+**Traces (Tempo + Micrometer Tracing/Brave)**:
+- Distributed tracing across services, down to the database
+- SQL query spans (`connection`, `query`, `result-set`, `generated-keys`) via `datasource-micrometer`
+- Request flow visualization and latency breakdown per service
 
 **Dashboards (Grafana)**:
 - Pre-configured dashboards for all services
@@ -294,13 +331,13 @@ All within single database transaction → Rollback on any failure
 
 | Technology | Version | Purpose |
 |------------|---------|---------|
-| Spring Boot | 3.2.1 | Application framework, embedded server, auto-configuration |
-| Spring Cloud | 2023.0.0 | Microservices patterns (Gateway, Config, Discovery) |
-| Spring Data JPA | 3.2.1 | Repository pattern, query derivation, transaction management |
+| Spring Boot | 3.5.16 | Application framework, embedded server, auto-configuration |
+| Spring Cloud | 2025.0.3 | Microservices patterns (Gateway, Config, Discovery) |
+| Spring Data JPA | 3.5.16 | Repository pattern, query derivation, transaction management |
 | Java | 17 (LTS) | Records, sealed classes, text blocks, pattern matching |
 | MySQL | 8.0 | Relational database with JSON support, window functions |
 | Lombok | 1.18.30 | Boilerplate reduction |
-| HikariCP | 5.1.0 | Connection pooling (default in Spring Boot) |
+| HikariCP | 6.3.3 | Connection pooling (default in Spring Boot) |
 
 ### Frontend
 
@@ -325,7 +362,7 @@ All within single database transaction → Rollback on any failure
 | Monitoring | Grafana | Unified dashboard for metrics/logs/traces |
 | Metrics | Prometheus | Time-series database, PromQL, alerting |
 | Logging | Loki | Log aggregation, LogQL, label-based indexing |
-| Tracing | Tempo | Distributed tracing, OpenTelemetry compatible |
+| Tracing | Tempo | Distributed tracing via Zipkin/Brave receiver, with SQL spans |
 
 ---
 
@@ -446,9 +483,8 @@ Every request has:
 | Error Details | Full stack trace | Limited | Minimal |
 | Security Headers | Relaxed | Strict | Strict |
 
-> **Note on schema management**: all three environments currently use `ddl-auto: update`. The
-> "validate-only in prod" posture described in earlier versions of this document is aspirational and
-> not yet implemented — see [Schema Management](#schema-management).
+> **Schema management**: all three environments use Flyway migrations with `ddl-auto: validate`
+> (see [Schema Management](#schema-management)).
 
 ### Why Multiple Environments?
 
@@ -483,13 +519,14 @@ Each service has its own dedicated MySQL instance:
 
 ### Schema Management
 
-**Schema Management (current state)**:
-- `spring.jpa.hibernate.ddl-auto: update` — Hibernate auto-generates/alters the schema on startup (set in `docker/common-config.yml`)
-- `data.sql` seeds development data on startup (`INSERT IGNORE`)
+Schema is managed with **Flyway versioned migrations**:
 
-**⚠️ Known limitation**: There is **no Flyway migration tooling** in this repository. Schema changes are driven by Hibernate's `ddl-auto: update`, which is convenient for local development but is **not recommended for production** — it does not version schema, does not support rollback, and can drift between environments.
+- `V1__baseline.sql` in the identity and management services defines the baseline schema.
+- `spring.jpa.hibernate.ddl-auto: validate` — Hibernate validates the schema against the entities (no auto-create/alter).
+- `spring.jpa.defer-datasource-initialization: false` — Flyway runs before JPA and `data.sql`.
+- `spring.sql.init.mode: always` — `data.sql` seeds development data (`INSERT IGNORE`).
 
-The production-correct pattern is to adopt versioned migrations (e.g. Flyway) or set `ddl-auto: validate` once the schema is managed out-of-band. This is tracked as an open production-hardening item.
+This provides deterministic, versioned, and reviewable schema changes with a rollback path — no more implicit `ddl-auto: update` drift.
 
 ---
 
